@@ -14,6 +14,7 @@ All notable changes to Stats4Us will be documented in this file.
 - Leaderboards list all players, 10 per page, with Previous/Next and page numbers. Players with equal values share a rank, and a player search jumps to and highlights that player.
 - Added a breadcrumb trail to move back through category and statistic choices.
 - Added 26.3 Support
+- Added 26.4 Support
 - Releases are now published to Modrinth automatically with the changelog for each version.
 
 ## [1.1.0] - 2026-07-14

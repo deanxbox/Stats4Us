@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "stats4us-gametest",
+  "version": "1.0.0",
+  "name": "Stats4Us GameTest",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": ["com.deanxbox.stats4us.test.Stats4UsGameTest"]
+  }
+}

@@ -7,8 +7,8 @@ import com.deanxbox.stats4us.stats.StatsService;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
@@ -48,7 +48,7 @@ public final class Stats4UsCommands {
     public static void register() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> dispatcher.register(
             literal("stats4us")
-                .requires(source -> source.permissions().hasPermission(EDIT_STATS_PERMISSION))
+                .requires(net.minecraft.commands.Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(EDIT_STATS_PERMISSION)))
                 .executes(Stats4UsCommands::help)
                 .then(literal("help")
                     .executes(Stats4UsCommands::help))
@@ -57,47 +57,47 @@ public final class Stats4UsCommands {
                 .then(literal("web")
                     .executes(Stats4UsCommands::web))
                 .then(literal("hide")
-                    .then(argument("player", StringArgumentType.word())
-                        .suggests(Stats4UsCommands::suggestPlayers)
+                    .then(argument("player", StringArgument.word())
+                        .suggests(net.minecraft.commands.suggestions.SuggestionProviders.serverOnly((server, context, builder) -> suggestPlayers(server, builder)))
                         .executes(context -> setHidden(context, true))))
                 .then(literal("unhide")
-                    .then(argument("player", StringArgumentType.word())
-                        .suggests(Stats4UsCommands::suggestHiddenPlayers)
+                    .then(argument("player", StringArgument.word())
+                        .suggests(net.minecraft.commands.suggestions.SuggestionProviders.serverOnly((server, context, builder) -> suggestHiddenPlayers(server, builder)))
                         .executes(context -> setHidden(context, false))))
                 .then(literal("hidden")
                     .executes(Stats4UsCommands::listHidden))
                 .then(literal("stats")
                     .executes(context -> listStats(context, ""))
-                    .then(argument("search", StringArgumentType.greedyString())
-                        .suggests(Stats4UsCommands::suggestStats)
-                        .executes(context -> listStats(context, StringArgumentType.getString(context, "search")))))
+                    .then(argument("search", StringArgument.greedyString())
+                        .suggests(net.minecraft.commands.suggestions.SuggestionProviders.serverOnly((server, context, builder) -> suggestStats(server, builder)))
+                        .executes(context -> listStats(context, StringArgument.getString(context, "search")))))
                 .then(literal("player")
-                    .then(argument("player", StringArgumentType.word())
-                        .suggests(Stats4UsCommands::suggestPlayers)
+                    .then(argument("player", StringArgument.word())
+                        .suggests(net.minecraft.commands.suggestions.SuggestionProviders.serverOnly((server, context, builder) -> suggestPlayers(server, builder)))
                         .executes(context -> playerStats(context, ""))
-                        .then(argument("search", StringArgumentType.greedyString())
-                            .suggests(Stats4UsCommands::suggestStats)
-                            .executes(context -> playerStats(context, StringArgumentType.getString(context, "search"))))))
+                        .then(argument("search", StringArgument.greedyString())
+                            .suggests(net.minecraft.commands.suggestions.SuggestionProviders.serverOnly((server, context, builder) -> suggestStats(server, builder)))
+                            .executes(context -> playerStats(context, StringArgument.getString(context, "search"))))))
                 .then(literal("get")
-                    .then(argument("player", StringArgumentType.word())
-                        .suggests(Stats4UsCommands::suggestPlayers)
+                    .then(argument("player", StringArgument.word())
+                        .suggests(net.minecraft.commands.suggestions.SuggestionProviders.serverOnly((server, context, builder) -> suggestPlayers(server, builder)))
                         .executes(context -> playerStats(context, ""))
-                        .then(argument("stat", StringArgumentType.greedyString())
-                            .suggests(Stats4UsCommands::suggestStats)
+                        .then(argument("stat", StringArgument.greedyString())
+                            .suggests(net.minecraft.commands.suggestions.SuggestionProviders.serverOnly((server, context, builder) -> suggestStats(server, builder)))
                             .executes(Stats4UsCommands::get))))
                 .then(literal("set")
-                    .then(argument("player", StringArgumentType.word())
-                        .suggests(Stats4UsCommands::suggestPlayers)
-                        .then(argument("amount", IntegerArgumentType.integer(0))
-                            .then(argument("stat", StringArgumentType.greedyString())
-                                .suggests(Stats4UsCommands::suggestStats)
+                    .then(argument("player", StringArgument.word())
+                        .suggests(net.minecraft.commands.suggestions.SuggestionProviders.serverOnly((server, context, builder) -> suggestPlayers(server, builder)))
+                        .then(argument("amount", IntegerArgument.integer(0))
+                            .then(argument("stat", StringArgument.greedyString())
+                                .suggests(net.minecraft.commands.suggestions.SuggestionProviders.serverOnly((server, context, builder) -> suggestStats(server, builder)))
                                 .executes(context -> set(context, false))))))
                 .then(literal("add")
-                    .then(argument("player", StringArgumentType.word())
-                        .suggests(Stats4UsCommands::suggestPlayers)
-                        .then(argument("amount", IntegerArgumentType.integer())
-                            .then(argument("stat", StringArgumentType.greedyString())
-                                .suggests(Stats4UsCommands::suggestStats)
+                    .then(argument("player", StringArgument.word())
+                        .suggests(net.minecraft.commands.suggestions.SuggestionProviders.serverOnly((server, context, builder) -> suggestPlayers(server, builder)))
+                        .then(argument("amount", IntegerArgument.integer())
+                            .then(argument("stat", StringArgument.greedyString())
+                                .suggests(net.minecraft.commands.suggestions.SuggestionProviders.serverOnly((server, context, builder) -> suggestStats(server, builder)))
                                 .executes(context -> set(context, true))))))
         ));
     }
@@ -177,7 +177,7 @@ public final class Stats4UsCommands {
     }
 
     private static StatsTarget resolveHiddenTarget(final CommandContext<CommandSourceStack> context, final List<String> hiddenPlayers) {
-        String rawPlayer = StringArgumentType.getString(context, "player");
+        String rawPlayer = StringArgument.getString(context, "player");
         Map<String, String> names = loadKnownNames(context.getSource().getServer());
         for (String id : hiddenPlayers) {
             if (id.equalsIgnoreCase(rawPlayer) || names.getOrDefault(id, id).equalsIgnoreCase(rawPlayer)) {
@@ -261,7 +261,7 @@ public final class Stats4UsCommands {
             StatsTarget target = resolveTarget(context);
             StatDescriptor descriptor = statDescriptor(context);
             Stat<?> stat = descriptor.stat;
-            int amount = IntegerArgumentType.getInteger(context, "amount");
+            int amount = IntegerArgument.getInteger(context, "amount");
             int oldValue = target.stats.getValue(stat);
             int newValue = add ? (int) Math.max(0, Math.min(Integer.MAX_VALUE, (long) oldValue + amount)) : amount;
 
@@ -298,12 +298,12 @@ public final class Stats4UsCommands {
     }
 
     private static StatDescriptor statDescriptor(final CommandContext<CommandSourceStack> context) {
-        return StatResolver.resolveFlexible(StringArgumentType.getString(context, "stat"));
+        return StatResolver.resolveFlexible(StringArgument.getString(context, "stat"));
     }
 
     private static StatsTarget resolveTarget(final CommandContext<CommandSourceStack> context) {
         MinecraftServer server = context.getSource().getServer();
-        String rawPlayer = StringArgumentType.getString(context, "player");
+        String rawPlayer = StringArgument.getString(context, "player");
 
         ServerPlayer onlineByName = server.getPlayerList().getPlayer(rawPlayer);
         if (onlineByName != null) {
@@ -365,12 +365,11 @@ public final class Stats4UsCommands {
         return service == null ? new LinkedHashMap<>() : new LinkedHashMap<>(service.names().knownNames());
     }
 
-    private static CompletableFuture<Suggestions> suggestStats(final CommandContext<CommandSourceStack> context, final SuggestionsBuilder builder) {
+    private static CompletableFuture<Suggestions> suggestStats(final MinecraftServer server, final SuggestionsBuilder builder) {
         return suggestMatching(StatResolver.statSuggestions(), builder);
     }
 
-    private static CompletableFuture<Suggestions> suggestPlayers(final CommandContext<CommandSourceStack> context, final SuggestionsBuilder builder) {
-        MinecraftServer server = context.getSource().getServer();
+    private static CompletableFuture<Suggestions> suggestPlayers(final MinecraftServer server, final SuggestionsBuilder builder) {
         for (String name : server.getPlayerNames()) {
             suggestIfMatches(builder, name);
         }
@@ -393,8 +392,8 @@ public final class Stats4UsCommands {
         return builder.buildFuture();
     }
 
-    private static CompletableFuture<Suggestions> suggestHiddenPlayers(final CommandContext<CommandSourceStack> context, final SuggestionsBuilder builder) {
-        Map<String, String> names = loadKnownNames(context.getSource().getServer());
+    private static CompletableFuture<Suggestions> suggestHiddenPlayers(final MinecraftServer server, final SuggestionsBuilder builder) {
+        Map<String, String> names = loadKnownNames(server);
         for (String id : Stats4UsMod.config().display.hiddenPlayers) {
             suggestIfMatches(builder, names.getOrDefault(id, id));
             suggestIfMatches(builder, id);
